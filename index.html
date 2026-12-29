@@ -28,40 +28,89 @@ scene.add(new THREE.HemisphereLight(0xd9f2d8,0x31504a,2.1));const sun=new THREE.
 const mat=(c,r=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 // Ocean
 const geo=new THREE.PlaneGeometry(700,700,64,64);geo.rotateX(-Math.PI/2);const pos=geo.attributes.position;const ocean=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x246b79,roughness:.25,metalness:.12,transparent:true,opacity:.96}));scene.add(ocean);
-function island(x,z,r,type=0){const g=new THREE.Group();g.position.set(x,0,z);g.userData.r=r;const sand=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.82,.8,28),mat(0xd1b66d));sand.position.y=-.1;sand.receiveShadow=true;sand.castShadow=true;g.add(sand);const grass=new THREE.Mesh(new THREE.CylinderGeometry(r*.75,r*.72,1,24),mat(type?0x617a42:0x748f4a));grass.position.y=.65;g.add(grass);for(let i=0;i<18;i++){const a=i/18*Math.PI*2,rr=r*(.55+Math.random()*0.28);const palm=new THREE.Group();palm.position.set(Math.cos(a)*rr,.8,Math.sin(a)*rr);palm.rotation.z=(Math.random()-.5)*.12;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2.8,6),mat(0x70472d));trunk.position.y=1.4;palm.add(trunk);const leafMat=mat(0x3d6837);for(let j=0;j<6;j++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.28,2.2,5),leafMat);leaf.position.y=2.9;leaf.rotation.z=Math.PI/2.7;leaf.rotation.y=j*Math.PI/3;palm.add(leaf)}g.add(palm)}scene.add(g);return g}
-const islands=[island(-55,-85,18,1),island(65,-40,15),island(-95,55,22,1),island(35,95,20),island(115,75,12,1),island(-8,-155,13)];
-// clouds
-for(let i=0;i<14;i++){const cloud=new THREE.Group();cloud.position.set((Math.random()-.5)*260,45+Math.random()*30,(Math.random()-.5)*260);for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(4+Math.random()*4,8,6),new THREE.MeshBasicMaterial({color:0xe9edda,transparent:true,opacity:.7}));puff.position.set(j*4,0,(Math.random()-.5)*4);cloud.add(puff)}scene.add(cloud)}
+function island(x,z,r,type=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.userData.r=r;
+ // Скальные подступы, песчаная кромка и травяная вершина
+ const rockMat=mat(type?0x5f5540:0x6a6048,.95);
+ const shoreMat=mat(0xd7bd78,.9),grassMat=mat(type?0x526a38:0x6d8447,.85);
+ const shore=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.78,1.05,32),shoreMat);shore.position.y=-.15;shore.receiveShadow=true;shore.castShadow=true;g.add(shore);
+ const rock=new THREE.Mesh(new THREE.CylinderGeometry(r*.79,r*.62,2.5,32),rockMat);rock.position.y=.5;rock.castShadow=true;rock.receiveShadow=true;g.add(rock);
+ const grass=new THREE.Mesh(new THREE.CylinderGeometry(r*.72,r*.68,1.15,28),grassMat);grass.position.y=1.55;grass.receiveShadow=true;grass.castShadow=true;g.add(grass);
+ // Каменные обрывы и валуны вдоль берега
+ for(let i=0;i<12;i++){const a=i/12*Math.PI*2+Math.random()*.18,rr=r*(.78+Math.random()*.12);const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+Math.random()*1.05,0),rockMat);stone.position.set(Math.cos(a)*rr,.05+Math.random()*1.1,Math.sin(a)*rr);stone.scale.set(.9+Math.random(),.55+Math.random()*1.1,.8+Math.random());stone.rotation.set(Math.random(),Math.random()*Math.PI,Math.random());stone.castShadow=true;g.add(stone)}
+ // Внутренние скалы и разные пальмы
+ for(let i=0;i<2;i++){const hill=new THREE.Mesh(new THREE.ConeGeometry(r*.22*(1-i*.15),3.5+Math.random()*2.5,9),rockMat);hill.position.set((i?-.45:.32)*r,.9+(i?1:.5),i*r*.18);hill.rotation.y=i*.7;hill.castShadow=true;g.add(hill)}
+ for(let i=0;i<18;i++){
+  const a=i/18*Math.PI*2,rr=r*(.42+Math.random()*.38);
+  const palm=new THREE.Group();palm.position.set(Math.cos(a)*rr,1.65,Math.sin(a)*rr);palm.rotation.z=(Math.random()-.5)*.14;
+  const trunkHeight=2.8+Math.random()*2.2;
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.11,.22,trunkHeight,7),mat(0x70472d,.75));trunk.position.y=trunkHeight/2;trunk.castShadow=true;palm.add(trunk);
+  for(let j=0;j<7;j++){const segment=new THREE.Mesh(new THREE.TorusGeometry(.18,.025,5,8),mat(0x50331f));segment.rotation.x=Math.PI/2;segment.position.y=.7+j*(trunkHeight-1)/7;palm.add(segment)}
+  const crown=new THREE.Group();crown.position.y=trunkHeight+.15;
+  const leafMat=mat(0x3d6837,.7);
+  for(let j=0;j<7;j++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.32,2.4+Math.random()*.7,5),leafMat);leaf.position.y=.25;leaf.rotation.z=Math.PI/2.45;leaf.rotation.y=j*Math.PI*2/7;crown.add(leaf)}
+  const coconuts=new THREE.Group();for(let k=0;k<3;k++){const coco=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),mat(0x5b4022));coco.position.set((k-1)*.16,.28,Math.sin(k)*.12);coconuts.add(coco)}crown.add(coconuts);palm.add(crown);g.add(palm)
+ }
+ // Морские водоросли на мелководье
+ for(let i=0;i<10;i++){const a=Math.random()*Math.PI*2,rr=r*(.88+Math.random()*.12);const weed=new THREE.Mesh(new THREE.ConeGeometry(.28,1.8+Math.random(),5),mat(0x3d6843));weed.position.set(Math.cos(a)*rr,-.45,Math.sin(a)*rr);weed.rotation.z=(Math.random()-.5)*.5;g.add(weed)}
+ scene.add(g);return g
+}
 function ship(){
  const g=new THREE.Group();
- const wood=mat(0x5b301b,.7),darkWood=mat(0x28170f,.8),gold=mat(0xb89548,.35),sailMat=mat(0xe3d9b5,.85);
- // Широкий корпус с заострёнными носом и кормой
+ const wood=mat(0x5b301b,.7),darkWood=mat(0x28170f,.8),gold=mat(0xb89548,.35),iron=mat(0x171719,.35),sailMat=mat(0xe3d9b5,.85),rope=mat(0xb99a63,.9);
+ // Рельефный корпус: наклонённые борта, широкая палуба и килевая форма
  const hullShape=new THREE.Shape();
- hullShape.moveTo(0,-6.2);hullShape.quadraticCurveTo(3.7,-5.4,4.1,-2.4);hullShape.lineTo(3.9,3.4);hullShape.quadraticCurveTo(3.1,6.1,0,7.1);hullShape.quadraticCurveTo(-3.1,6.1,-3.9,3.4);hullShape.lineTo(-4.1,-2.4);hullShape.quadraticCurveTo(-3.7,-5.4,0,-6.2);
- const hullGeo=new THREE.ExtrudeGeometry(hullShape,{depth:2.2,bevelEnabled:true,bevelSize:.35,bevelThickness:.3,bevelSegments:2,steps:1,curveSegments:10});hullGeo.rotateX(-Math.PI/2);hullGeo.translate(0,1.1,0);
+ hullShape.moveTo(0,-6.4);hullShape.quadraticCurveTo(4.25,-5.5,4.35,-2.2);hullShape.lineTo(4.15,3.5);hullShape.quadraticCurveTo(3.25,6.45,0,7.45);hullShape.quadraticCurveTo(-3.25,6.45,-4.15,3.5);hullShape.lineTo(-4.35,-2.2);hullShape.quadraticCurveTo(-4.25,-5.5,0,-6.4);
+ const hullGeo=new THREE.ExtrudeGeometry(hullShape,{depth:2.35,bevelEnabled:true,bevelSize:.42,bevelThickness:.32,bevelSegments:3,steps:1,curveSegments:12});hullGeo.rotateX(-Math.PI/2);hullGeo.translate(0,1.12,0);
  const hull=new THREE.Mesh(hullGeo,wood);hull.castShadow=true;hull.receiveShadow=true;g.add(hull);
- // Чёрная ватерлиния и медная обшивка
- const water=new THREE.Mesh(new THREE.BoxGeometry(7.2,.22,10.2),darkWood);water.position.set(0,.55,.1);water.scale.z=.86;g.add(water);
- const keel=new THREE.Mesh(new THREE.ConeGeometry(1.05,4.5,4),gold);keel.rotation.z=Math.PI/2;keel.rotation.y=Math.PI/4;keel.position.set(0,.15,-5.7);g.add(keel);
- // Палубы и носовой бак
- const deck=new THREE.Mesh(new THREE.BoxGeometry(6.7,.25,11),mat(0x9a7347,.75));deck.position.set(0,2.15,.25);deck.scale.z=.78;deck.castShadow=true;g.add(deck);
+ // Ватерлиния, медная обшивка и килевые доски
+ for(const y of [.55,.82]){const band=new THREE.Mesh(new THREE.BoxGeometry(7.65,.16,10.55),darkWood);band.position.set(0,y,.05);band.scale.z=.86;band.castShadow=true;g.add(band)}
+ for(const x of [-3.55,3.55]){const plate=new THREE.Mesh(new THREE.BoxGeometry(.12,.95,9.7),gold);plate.position.set(x,1.15,.15);plate.castShadow=true;g.add(plate)}
+ const keel=new THREE.Mesh(new THREE.ConeGeometry(.85,5.2,5),gold);keel.rotation.z=Math.PI/2;keel.rotation.y=Math.PI/4;keel.position.set(0,.08,-5.9);keel.castShadow=true;g.add(keel);
+ // Палуба, кнехты и продольные рейки
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(6.8,.28,11.4),mat(0x9a7347,.75));deck.position.set(0,2.25,.25);deck.scale.z=.78;deck.castShadow=true;deck.receiveShadow=true;g.add(deck);
+ for(let z=-4.8;z<5.2;z+=1.2){const seam=new THREE.Mesh(new THREE.BoxGeometry(6.84,.025,.035),darkWood);seam.position.set(0,2.405,z);g.add(seam)}
  const railMat=mat(0x3e2518,.6);
- for(const z of [-5.15,5.15]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,.9,9.7),railMat);rail.position.set(z<0?-3.25:3.25,2.55,-z*.05);g.add(rail)}
- // Корма с окнами и галереей
- const stern=new THREE.Mesh(new THREE.BoxGeometry(6.4,2.2,1.8),darkWood);stern.position.set(0,2.8,-5.15);stern.castShadow=true;g.add(stern);
- for(const x of [-2.1,-1.05,0,1.05,2.1]){const win=new THREE.Mesh(new THREE.BoxGeometry(.55,.55,.08),mat(0x8ba5a0,.15));win.position.set(x,3.35,-6.08);g.add(win)}
- // Пушки по обоим бортам
- for(const z of [-3.5,-1.9,-.3,1.3,3])for(const x of [-3.55,3.55]){const port=new THREE.Mesh(new THREE.BoxGeometry(.42,.42,.42),gold);port.position.set(x,1.65,z);g.add(port);const gun=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,1.15,8),mat(0x171719,.35));gun.rotation.z=Math.PI/2;gun.rotation.y=x>0?0:Math.PI;gun.position.set(x+(x>0?.58:-.58),1.65,z);g.add(gun)}
- // Мачты, реи и паруса
- function mast(z,h,width){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.11,.25,h,10),wood);pole.position.set(0,h/2+2.2,z);pole.castShadow=true;g.add(pole);const top=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),gold);top.position.set(0,h+2.2,z);g.add(top);const yard=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,width,8),wood);yard.rotation.z=Math.PI/2;yard.position.set(0,h*.55+2.5,z);g.add(yard);const sail=new THREE.Mesh(new THREE.PlaneGeometry(width*.82,h*.55,8,5),sailMat);sail.position.set(0,h*.55+2.5,z+.05);sail.rotation.y=Math.PI/2;sail.castShadow=true;sail.userData.sail=true;g.add(sail);return yard}
+ for(const x of [-3.3,3.3]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.16,.95,9.9),railMat);rail.position.set(x,2.65,.05);rail.castShadow=true;g.add(rail);for(let z=-4.5;z<5;z+=1.5){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.9,7),railMat);post.position.set(x,2.7,z);post.castShadow=true;g.add(post)}}
+ // Носовой трап и кормовая надстройка
+ const forecast=new THREE.Mesh(new THREE.BoxGeometry(5.7,.8,2.2),wood);forecast.position.set(0,2.45,4.55);forecast.castShadow=true;g.add(forecast);
+ const stern=new THREE.Mesh(new THREE.BoxGeometry(6.6,2.45,2),darkWood);stern.position.set(0,3.15,-5.35);stern.castShadow=true;g.add(stern);
+ for(const x of [-2.15,-1.08,0,1.08,2.15]){const win=new THREE.Mesh(new THREE.BoxGeometry(.58,.62,.09),mat(0x76a09d,.12));win.position.set(x,3.55,-6.37);g.add(win);const frame=new THREE.Mesh(new THREE.BoxGeometry(.7,.08,.11),gold);frame.position.set(x,3.55,-6.41);g.add(frame)}
+ const gallery=new THREE.Mesh(new THREE.BoxGeometry(7.1,.12,2.4),gold);gallery.position.set(0,2.48,-5.55);g.add(gallery);
+ // Пушечные порты и чугунные стволы
+ for(const z of [-3.5,-1.9,-.3,1.3,3])for(const x of [-3.62,3.62]){const port=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.48),gold);port.position.set(x,1.72,z);g.add(port);const gun=new THREE.Mesh(new THREE.CylinderGeometry(.14,.21,1.35,10),iron);gun.rotation.z=Math.PI/2;gun.rotation.y=x>0?0:Math.PI;gun.position.set(x+(x>0?.68:-.68),1.72,z);gun.castShadow=true;g.add(gun);const muzzle=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.12,10),darkWood);muzzle.rotation.z=Math.PI/2;muzzle.position.copy(gun.position);muzzle.position.x+=x>0?.68:-.68;g.add(muzzle)}
+ // Мачты с шкотами, реями и объёмными парусами
+ function mast(z,h,width){
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.28,h,12),wood);pole.position.set(0,h/2+2.2,z);pole.castShadow=true;g.add(pole);
+  const top=new THREE.Mesh(new THREE.SphereGeometry(.24,10,7),gold);top.position.set(0,h+2.2,z);g.add(top);
+  const yard=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,width,10),wood);yard.rotation.z=Math.PI/2;yard.position.set(0,h*.55+2.5,z);yard.castShadow=true;g.add(yard);
+  const sailGeo=new THREE.PlaneGeometry(width*.82,h*.55,10,7);const sail=new THREE.Mesh(sailGeo,sailMat);sail.position.set(0,h*.55+2.5,z+.08);sail.rotation.y=Math.PI/2;sail.castShadow=true;sail.userData.sail=true;g.add(sail);
+  for(let i=-2;i<=2;i++){const line=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,h*.48,5),rope);line.position.set(i*width*.15,h*.55+2.5,z);line.rotation.z=.02*i;g.add(line)}
+  return yard
+ }
  mast(-1.2,8.7,6.1);mast(3.1,7.2,5.2);
- // Бушприт и флаг
- const bowsprit=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,6.5,8),wood);bowsprit.rotation.x=Math.PI/2*.62;bowsprit.position.set(0,3.5,7.5);g.add(bowsprit);
- const flag=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.15),mat(0x421b1b,.7));flag.position.set(0,11.9,-1.2);flag.rotation.y=Math.PI/2;flag.userData.flag=true;g.add(flag);
- const skull=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),mat(0xd8cfad));skull.position.set(0,11.9,-2.35);g.add(skull);
- g.position.set(0,1,20);g.userData.sails=[];g.traverse(o=>{if(o.userData.sail||o.userData.flag)o.userData.sails&&g.userData.sails.push(o)});scene.add(g);return g}
+ // Такелаж и бушприт
+ for(const z of [-1.2,3.1]){for(const x of [-2.8,2.8]){const stay=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,10.5,6),rope);stay.position.set(x*.55,7,z);stay.rotation.z=x>0?.15:-.15;g.add(stay)}}
+ const bowsprit=new THREE.Mesh(new THREE.CylinderGeometry(.14,.21,6.8,10),wood);bowsprit.rotation.x=Math.PI/2*.62;bowsprit.position.set(0,3.55,7.65);bowsprit.castShadow=true;g.add(bowsprit);
+ // Флаг с черепом
+ const flag=new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.25),mat(0x421b1b,.7));flag.position.set(0,12.05,-1.2);flag.rotation.y=Math.PI/2;flag.userData.flag=true;g.add(flag);
+ const skull=new THREE.Mesh(new THREE.SphereGeometry(.29,10,7),mat(0xd8cfad));skull.position.set(0,12.05,-2.35);g.add(skull);
+ for(const dx of [-.16,.16]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,7,5),darkWood);eye.position.set(dx,12.12,-2.63);g.add(eye)}
+ // Рулевой штурвал и якоря
+ const wheel=new THREE.Group();wheel.position.set(0,3.35,-3.25);const rim=new THREE.Mesh(new THREE.TorusGeometry(.72,.07,7,20),wood);wheel.add(rim);for(let i=0;i<8;i++){const spoke=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.65,6),wood);spoke.rotation.z=i*Math.PI/4;spoke.position.set(Math.sin(i*Math.PI/4)*.32,Math.cos(i*Math.PI/4)*.32,0);wheel.add(spoke)}g.add(wheel);
+ for(const x of [-3.2,3.2]){const anchor=new THREE.Mesh(new THREE.TorusGeometry(.38,.08,7,12),iron);anchor.position.set(x,2.3,-.2);anchor.rotation.y=Math.PI/2;g.add(anchor)}
+ g.position.set(0,1,20);g.userData.sails=[];g.traverse(o=>{if(o.userData.sail||o.userData.flag)g.userData.sails.push(o)});scene.add(g);return g
+}
 const player=ship();const enemies=[];function addEnemy(x,z){const e=ship();e.position.set(x,1,z);e.scale.set(.9,.9,.9);e.userData.health=5;e.userData.maxHealth=5;e.userData.ai=true;e.userData.sunk=false;e.userData.damagePoints=[];e.userData.smoke=[];enemies.push(e)}addEnemy(-75,-65);addEnemy(82,55);addEnemy(-105,65);
-const treasures=[];for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(2,1,1.5),mat(0x9e5a28));t.position.set(islands[i].position.x+(i-1)*5,2,islands[i].position.z+(i%2)*5);t.userData.taken=false;t.castShadow=true;scene.add(t);treasures.push(t)}
+const treasures=[];
+for(let i=0;i<3;i++){
+ const chest=new THREE.Group();
+ const box=new THREE.Mesh(new THREE.BoxGeometry(2,.75,1.5),mat(0x74421f,.7));box.position.y=.38;box.castShadow=true;chest.add(box);
+ const lid=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,1.5,16,1,false,0,Math.PI),mat(0x925928,.65));lid.rotation.z=Math.PI/2;lid.rotation.y=Math.PI/2;lid.position.y=.82;lid.castShadow=true;chest.add(lid);
+ for(const z of [-.78,.78]){const band=new THREE.Mesh(new THREE.BoxGeometry(.12,.95,.12),mat(0xb89548,.35));band.position.set(0,.52,z);chest.add(band)}
+ const lock=new THREE.Mesh(new THREE.BoxGeometry(.38,.32,.12),mat(0xd1a64d,.25));lock.position.set(0,.52,-.82);chest.add(lock);
+ chest.position.set(islands[i].position.x+(i-1)*5,2,islands[i].position.z+(i%2)*5);chest.userData.taken=false;scene.add(chest);treasures.push(chest)
+}
 // clouds/fog sundial
 let keys={},angle=0,speed=0,hull=100,loot=0,gold=120,started=false,fireCooldown=0;
 addEventListener('keydown',e=>{keys[e.key.toLower]=true;if(e.key===' '||e.key.toLowerCase()==='f')fire()});addEventListener('keyup',e=>keys[e.key.toLower]=false);
