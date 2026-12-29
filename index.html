@@ -99,7 +99,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   for(const i of islands){const dx=player.position.x-i.position.x,dz=player.position.z-i.position.z;const d=Math.hypot(dx,dz),safe=(i.userData.r||16)+4.7;if(d<safe){const nx=d>0?dx/d:1,nz=d>0?dz/d:0;player.position.x=i.position.x+nx*safe;player.position.z=i.position.z+nz*safe;speed*=.45}}
   // approximate keep in archipelago bounds
   player.position.x=Math.max(-145,Math.min(145,player.position.x));player.position.z=Math.max(-175,Math.min(145,player.position.z));
-  for(const e of enemies){const d=e.position.distanceTo(player.position);if(d<140){const desired=Math.atan2(player.position.x-e.position.x,player.position.z-e.position.z);let diff=((desired-e.rotation.y+Math.PI)%(Math.PI*2))-Math.PI;e.rotation.y+=diff*.012;e.position.x+=Math.sin(e.rotation.y)*dt*2.2;e.position.z+=Math.cos(e.rotation.y)*dt*2.2;e.position.y=1+Math.sin(elapsed*1.5)*.1;if(d<18&&Math.random()<dt*.12){hull-=4;notify('Вражеский залп попал в корпус!')}}}
+  for(const e of enemies){const d=e.position.distanceTo(player.position);if(!e.userData.sunk&&d<140){const desired=Math.atan2(player.position.x-e.position.x,player.position.z-e.position.z);let diff=((desired-e.rotation.y+Math.PI)%(Math.PI*2))-Math.PI;e.rotation.y+=diff*.012;e.position.x+=Math.sin(e.rotation.y)*dt*2.2;e.position.z+=Math.cos(e.rotation.y)*dt*2.2;e.position.y=1+Math.sin(elapsed*1.5)*.1;if(d<18&&Math.random()<dt*.12){hull=Math.max(0,hull-4);notify('Вражеский залп попал в корпус!')}}else if(e.userData.sunk){e.position.y=.65+Math.sin(elapsed*.7+e.position.x)*.08;e.rotation.z=.22}}
   for(let i=balls.length-1;i>=0;i--){
    const b=balls[i];
    b.position.addScaledVector(b.userData.vel,dt);
@@ -107,20 +107,21 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
    if(b.userData.life<0){scene.remove(b);balls.splice(i,1);continue}
    for(const e of enemies){
     if(!e.userData.sunk&&b.position.distanceTo(e.position)<3){
-      e.userData.health--;
-      const wound=new THREE.Mesh(new THREE.CircleGeometry(.32+Math.random()*.28,8),mat(0x090a09,.9));
-      wound.position.set((Math.random()-.5)*5.2,1.65+Math.random()*1.2,(Math.random()-.5)*7);wound.rotation.y=Math.PI/2;e.add(wound);e.userData.damagePoints.push(wound);
-      const puff=new THREE.Mesh(new THREE.SphereGeometry(.55,7,5),new THREE.MeshBasicMaterial({color:0x4b4b46,transparent:true,opacity:.7}));puff.position.copy(wound.position);puff.userData.life=2;scene.add(puff);e.userData.smoke.push(puff);
-      e.rotation.z=Math.min(.18,e.rotation.z+.025);
-      e.traverse(o=>{if(o.userData.sail&&e.userData.health<=3){o.scale.x=.78;o.scale.y=.88}});
-      notify('Попадание в корпус врага!');
-      scene.remove(b);balls.splice(i,1);
-      if(e.userData.health<=0){e.userData.sunk=true;e.rotation.z=.22;gold+=70;notify('Корабль противника потоплен — +70 дублонов')}
-      break;
-     }
+     e.userData.health--;
+     const wound=new THREE.Mesh(new THREE.CircleGeometry(.32+Math.random()*.28,8),mat(0x090a09,.9));
+     wound.position.set((Math.random()-.5)*5.2,1.65+Math.random()*1.2,(Math.random()-.5)*7);wound.rotation.y=Math.PI/2;e.add(wound);e.userData.damagePoints.push(wound);
+     const puff=new THREE.Mesh(new THREE.SphereGeometry(.55,7,5),new THREE.MeshBasicMaterial({color:0x4b4b46,transparent:true,opacity:.7}));puff.position.copy(wound.position);puff.userData.life=2;scene.add(puff);e.userData.smoke.push(puff);
+     e.rotation.z=Math.min(.18,e.rotation.z+.025);
+     e.traverse(o=>{if(o.userData.sail&&e.userData.health<=3){o.scale.x=.78;o.scale.y=.88}});
+     notify('Попадание в корпус врага!');
+     scene.remove(b);balls.splice(i,1);
+     if(e.userData.health<=0){e.userData.sunk=true;e.rotation.z=.22;gold+=70;notify('Корабль противника потоплен — +70 дублонов')}
+     break;
     }
    }
   }
+  for(let i=smoke.length-1;i>=0;i--){const p=smoke[i];p.userData.life-=dt;p.position.y+=dt*.35;p.material.opacity=Math.max(0,p.userData.life/.7*.55);if(p.userData.life<=0){scene.remove(p);smoke.splice(i,1)}}
+  for(const e of enemies){for(let i=e.userData.smoke.length-1;i>=0;i--){const p=e.userData.smoke[i];p.userData.life-=dt;p.position.y+=dt*.18;p.material.opacity=Math.max(0,p.userData.life/2*.7);if(p.userData.life<=0){scene.remove(p);e.userData.smoke.splice(i,1)}}}
   for(let i=0;i<treasures.length;i++){const t=treasures[i];if(!t.userData.taken&&t.position.distanceTo(player.position)<5){t.userData.taken=true;scene.remove(t);loot++;gold+=50;document.getElementById('loot').textContent=loot;document.getElementById('gold').textContent=gold;notify('Сундук найден — карта сокровищ ближе!')}}
   hull=Math.max(0,hull);document.getElementById('hull').style.width=hull+'%';if(hull<=0){notify('Корабль потерян!');hull=100;player.position.set(0,1,20)}
   if(loot===3)document.getElementById('mission').textContent='Возвращайся к маяку Смерти';
