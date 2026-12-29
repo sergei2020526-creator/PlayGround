@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Чёрный Парус</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071722;font-family:Georgia,'Times New Roman',serif}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;color:#f7edc9;text-shadow:0 2px 3px #1a1a1a}#top{position:absolute;top:18px;left:22px;display:flex;gap:10px}.panel{background:rgba(9,24,30,.82);border:1px solid rgba(220,190,116,.42);border-radius:4px;padding:9px 12px;box-shadow:0 5px 16px #061015}.panel b{color:#e9c66a;font-size:19px}#objective{position:absolute;top:18px;left:50%;transform:translateX(-50%);text-align:center;min-width:270px}.eyebrow{text-transform:uppercase;letter-spacing:3px;font-size:9px;color:#cfb66d}#objective strong{display:block;margin-top:4px;font-size:16px}
+#compass{position:absolute;top:18px;right:22px;width:150px;text-align:center}.compass-track{height:26px;overflow:hidden;border-top:1px solid #dac176;border-bottom:1px solid #dac176;margin-top:5px}.compass-mark{font-family:Arial;font-size:11px;color:#dce3ce;padding-top:5px}
+#bottom{position:absolute;left:22px;bottom:18px}.bar{width:220px;height:8px;border:1px solid #b9a261;background:#2a1d16;margin:5px 0}.fill{height:100%;background:linear-gradient(90deg,#b73929,#ddbb63);width:100%;transition:.2s}
+#message{position:absolute;left:50%;bottom:115px;transform:translateX(-50%);font-size:18px;letter-spacing:1px;opacity:0;transition:.25s;background:rgba(7,18,24,.86);padding:10px 18px;border-bottom:2px solid #c1a45e}#message.show{opacity:1}
+#crosshair{position:absolute;left:50%;top:50%;width:8px;height:8px;border:1px solid rgba(255,244,199,.7);border-radius:50%;transform:translate(-50%,-50%)}
+#start{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#193648 0,#07131b 78%);color:#f4e7bd;text-align:center}.book{border:1px solid #c1a45e;padding:38px 56px;background:rgba(5,20,27,.72);box-shadow:0 20px 80px #020708}.book h1{font-size:62px;line-height:.9;margin:10px 0 18px;letter-spacing:5px}.book p{color:#bfcbbd}.book button{pointer-events:auto;margin-top:20px;border:1px solid #cfb766;background:#9d4d31;color:#fff1c8;padding:14px 34px;font:16px Georgia;cursor:pointer;letter-spacing:2px}.book button:hover{background:#bb6040}
+#controls{position:absolute;bottom:20px;right:22px;font:11px Arial;color:#d9d7ba;display:flex;gap:12px}.key{display:inline-grid;place-items:center;width:28px;height:28px;border:1px solid #bca862;background:rgba(10,28,33,.8);border-radius:3px;margin:0 2px}
+#touch{display:none;position:fixed;inset:0;z-index:4;pointer-events:none}#stick{position:absolute;left:24px;bottom:24px;width:110px;height:110px;border:1px solid rgba(220,190,116,.35);border-radius:50%;pointer-events:auto}#stick div{position:absolute;width:48px;height:48px;border-radius:50%;left:31px;top:31px;background:rgba(220,190,116,.3)}#action{position:absolute;right:28px;bottom:32px;width:74px;height:74px;border-radius:50%;border:1px solid #cfb766;background:rgba(157,77,49,.55);color:white;pointer-events:auto;text-align:center;padding-top:26px;font:12px Arial}@media(pointer:coarse){#touch{display:block}#controls{display:none}#crosshair{display:none}}
+</style>
+</head>
+<body>
+<div id="start"><div class="book"><div class="eyebrow">Архипелаг Смертельных Бухт</div><h1>ЧЁРНЫЙ<br>ПАРУС</h1><p>Правь кораблём. Найди сокровище. Не дай себя потопить.</p><button id="play">ПОДНЯТЬ ЯКОРЬ</button></div></div>
+<div id="hud"><div id="top"><div class="panel"><span class="eyebrow">Сокровища</span><br><b id="loot">0</b> / 3</div><div class="panel"><span class="eyebrow">Деньги</span><br><b id="gold">120</b></div></div><div id="objective" class="panel"><span class="eyebrow">Текущая цель</span><strong id="mission">Доберись до острова Дракона</strong></div><div id="compass" class="panel"><span class="eyebrow">Компас</span><div class="compass-track"><div class="compass-mark" id="bearing">С</div></div></div><div id="bottom" class="panel"><span class="eyebrow">Тело корабля</span><div class="bar"><div class="fill" id="hull"></div></div><span class="eyebrow">Пушки готовы</span></div><div id="message">У найденного сундука есть…</div><div id="crosshair"></div><div id="controls"><div><span class="key">W</span><span class="key">S</span> ход</div><div><span class="key">A</span><span class="key">D</span> руль</div><div><span class="key">F</span> залп</div></div></div>
+<div id="touch"><div id="stick"><div></div></div><div id="action">ЗАЛП</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x89a9a0);scene.fog=new THREE.FogExp2(0x89a9a0,.008);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,1000);const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9f2d8,0x31504a,2.1));const sun=new THREE.DirectionalLight(0xfff0bd,2.4);sun.position.set(-80,120,-50);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+// Ocean
+const geo=new THREE.PlaneGeometry(700,700,64,64);geo.rotateX(-Math.PI/2);const pos=geo.attributes.position;const ocean=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x246b79,roughness:.25,metalness:.12,transparent:true,opacity:.96}));scene.add(ocean);
+function island(x,z,r,type=0){const g=new THREE.Group();g.position.set(x,0,z);const sand=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.82,.8,28),mat(0xd1b66d));sand.position.y=-.1;sand.receiveShadow=true;sand.castShadow=true;g.add(sand);const grass=new THREE.Mesh(new THREE.CylinderGeometry(r*.75,r*.72,1,24),mat(type?0x617a42:0x748f4a));grass.position.y=.65;g.add(grass);for(let i=0;i<18;i++){const a=i/18*Math.PI*2,rr=r*(.55+Math.random()*0.28);const palm=new THREE.Group();palm.position.set(Math.cos(a)*rr,.8,Math.sin(a)*rr);palm.rotation.z=(Math.random()-.5)*.12;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2.8,6),mat(0x70472d));trunk.position.y=1.4;palm.add(trunk);const leafMat=mat(0x3d6837);for(let j=0;j<6;j++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.28,2.2,5),leafMat);leaf.position.y=2.9;leaf.rotation.z=Math.PI/2.7;leaf.rotation.y=j*Math.PI/3;palm.add(leaf)}g.add(palm)}scene.add(g);return g}
+const islands=[island(-55,-85,18,1),island(65,-40,15),island(-95,55,22,1),island(35,95,20),island(115,75,12,1),island(-8,-155,13)];
+// clouds
+for(let i=0;i<14;i++){const cloud=new THREE.Group();cloud.position.set((Math.random()-.5)*260,45+Math.random()*30,(Math.random()-.5)*260);for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(4+Math.random()*4,8,6),new THREE.MeshBasicMaterial({color:0xe9edda,transparent:true,opacity:.7}));puff.position.set(j*4,0,(Math.random()-.5)*4);cloud.add(puff)}scene.add(cloud)}
+function ship(){const g=new THREE.Group();const hull=new THREE.Mesh(new THREE.BoxGeometry(5,2,10),mat(0x3d281a));hull.position.y=1;hull.scale.z=.75;hull.castShadow=true;g.add(hull);for(let z of [-3.2,3.2])for(let x of [-1.9,1.9]){const gun=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,1.5,8),mat(0x20201d));gun.rotation.z=Math.PI/2;gun.position.set(x,1,z);gun.userData.gun=true;g.add(gun)}const deck=new THREE.Mesh(new THREE.BoxGeometry(4.7,.25,9),mat(0x8b6843));deck.position.y=2.05;g.add(deck);const mast=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,9,8),mat(0x5a3b25));mast.position.y=6.3;g.add(mast);const sail=new THREE.Mesh(new THREE.PlaneGeometry(6.5,5),mat(0xd8cfaa));sail.position.set(0,7,-.2);sail.rotation.y=Math.PI/2;sail.castShadow=true;g.add(sail);const mark=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),mat(0x8d2f28));mark.position.set(0,7,-3.35);g.add(mark);g.position.set(0,1,20);scene.add(g);return g}
+const player=ship();const enemies=[];function addEnemy(x,z){const e=ship();e.position.set(x,1,z);e.scale.set(.9,.9,.9);e.userData.health=3;e.userData.ai=true;enemies.push(e)}addEnemy(-75,-65);addEnemy(82,55);addEnemy(-105,65);
+const treasures=[];for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(2,1,1.5),mat(0x9e5a28));t.position.set(islands[i].position.x+(i-1)*5,2,islands[i].position.z+(i%2)*5);t.userData.taken=false;t.castShadow=true;scene.add(t);treasures.push(t)}
+// clouds/fog sundial
+let keys={},angle=0,speed=0,hull=100,loot=0,gold=120,started=false,fireCooldown=0;
+addEventListener('keydown',e=>{keys[e.key.toLower]=true;if(e.key===' '||e.key.toLowerCase()==='f')fire()});addEventListener('keyup',e=>keys[e.key.toLower]=false);
+document.getElementById('play').onclick=()=>{document.getElementById('start').style.display='none';started=true};
+let stickVec={x:0,y:0};const stick=document.getElementById('stick'),knob=stick.firstElementChild;
+stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.buttons)moveStick(e)});stick.addEventListener('pointerup',()=>{stickVec={x:0,y:0};knob.style.transform=''});function moveStick(e){const r=stick.getBoundingRect();const x=e.clientX-(r.left+55),y=e.clientY-(r.top+55);const d=Math.hypot(x,y)||1,m=Math.min(d,35);stickVec={x:x/d*m/35,y:y/d*m/35};knob.style.transform=`translate(${stickVec.x*31}px,${stickVec.y*31}px)`}
+document.getElementById('action').onclick=fire;
+const balls=[];function fire(){if(!started||fireCooldown>0)return;fireCooldown=.9;const base=Math.sin(performance.now()/300)*.08;for(let side of [-1,1]){const b=new THREE.Mesh(new THREE.SphereGeometry(.25,6,6),mat(0x17140f));b.position.copy(player.position);b.position.y=2.2;b.position.x+=Math.cos(angle+side*Math.PI/2)*3;b.position.z-=Math.sin(angle+side*Math.PI/2)*3;b.userData.vel=new THREE.Vector3(Math.sin(angle)*-14+base,0,Math.cos(angle)*14);b.userData.life=2.5;balls.push(b);scene.add(b)}flash()}
+let msgTimer;function flash(){const m=document.getElementById('message');m.textContent='БРОНЗОВЫЙ ЗАЛП!';m.classList.add('show');clearTimeout(msgTimer);msgTimer=setTimeout(()=>m.classList.remove('show'),700)}
+function notify(s){const m=document.getElementById('message');m.textContent=s;m.classList.add('show');clearTimeout(msgTimer);msgTimer=setTimeout(()=>m.classList.remove('show'),1800)}
+const clock=new THREE.Clock();let elapsed=0;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);elapsed+=dt;
+ if(started){const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+stickVec.x;angle+=turn*dt*.8;const forward=(keys.w||keys.arrowup?1:0)+(keys.s||keys.arrowdown?-1:0)-stickVec.y;speed+=forward*dt*5;speed*=Math.pow(.985,dt*60);speed=Math.max(-4,Math.min(12,speed));player.position.x-=Math.sin(angle)*speed*dt;player.position.z-=Math.cos(angle)*speed*dt;player.rotation.y=angle;player.position.y=1+Math.sin(elapsed*1.7)*.12;player.rotation.z=Math.sin(elapsed*.9)*.015;fireCooldown-=dt;
+  // island collision
+  for(const i of islands){const d=i.position.distanceTo(player.position);if(d<i.userData.r||d<(i.userData.r||16)){ }}
+  // approximate keep in archipelago bounds
+  player.position.x=Math.max(-145,Math.min(145,player.position.x));player.position.z=Math.max(-175,Math.min(145,player.position.z));
+  for(const e of enemies){const d=e.position.distanceTo(player.position);if(d<140){const desired=Math.atan2(player.position.x-e.position.x,player.position.z-e.position.z);let diff=((desired-e.rotation.y+Math.PI)%(Math.PI*2))-Math.PI;e.rotation.y+=diff*.012;e.position.x+=Math.sin(e.rotation.y)*dt*2.2;e.position.z+=Math.cos(e.rotation.y)*dt*2.2;e.position.y=1+Math.sin(elapsed*1.5)*.1;if(d<18&&Math.random()<dt*.12){hull-=4;notify('Вражеский залп попал в корпус!')}}}
+  for(let i=balls.length-1;i>=0;i--){
+   const b=balls[i];
+   b.position.addScaledVector(b.userData.vel,dt);
+   b.userData.life-=dt;
+   if(b.userData.life<0){scene.remove(b);balls.splice(i,1);continue}
+   for(const e of enemies){
+    if(b.position.distanceTo(e.position)<3){
+     e.userData.health--;
+     scene.remove(b);balls.splice(i,1);
+     if(e.userData.health<=0){scene.remove(e);gold+=70;notify('Корабль противника потоплен — +70 дублонов')}
+     break;
+    }
+   }
+  }
+  for(let i=0;i<treasures.length;i++){const t=treasures[i];if(!t.userData.taken&&t.position.distanceTo(player.position)<5){t.userData.taken=true;scene.remove(t);loot++;gold+=50;document.getElementById('loot').textContent=loot;document.getElementById('gold').textContent=gold;notify('Сундук найден — карта сокровищ ближе!')}}
+  hull=Math.max(0,hull);document.getElementById('hull').style.width=hull+'%';if(hull<=0){notify('Корабль потерян!');hull=100;player.position.set(0,1,20)}
+  if(loot===3)document.getElementById('mission').textContent='Возвращайся к маяку Смерти';
+ }
+ // ocean wave and sail
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,Math.sin(x*.035+elapsed*1.1)*.45+Math.cos(z*.04+elapsed*.8)*.35)}pos.needsUpdate=true;ocean.geometry.computeVertexNormals();
+ camera.position.lerp(new THREE.Vector3(player.position.x-Math.sin(angle)*22,16+speed*.05,player.position.z-Math.cos(angle)*22),.055);camera.lookAt(player.position.x,2,player.position.z);
+ const deg=(((-angle*180/Math.PI)%360)+360)%360;const dirs=['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'];document.getElementById('bearing').textContent=dirs[Math.round(deg/45)%8];
+ renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
