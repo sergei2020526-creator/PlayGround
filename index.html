@@ -55,6 +55,9 @@ function island(x,z,r,type=0){
  for(let i=0;i<10;i++){const a=Math.random()*Math.PI*2,rr=r*(.88+Math.random()*.12);const weed=new THREE.Mesh(new THREE.ConeGeometry(.28,1.8+Math.random(),5),mat(0x3d6843));weed.position.set(Math.cos(a)*rr,-.45,Math.sin(a)*rr);weed.rotation.z=(Math.random()-.5)*.5;g.add(weed)}
  scene.add(g);return g
 }
+const islands=[island(-55,-85,18,1),island(65,-40,15),island(-95,55,22,1),island(35,95,20),island(115,75,12,1),island(-8,-155,13)];
+// Облака над архипелагом
+for(let i=0;i<14;i++){const cloud=new THREE.Group();const cx=(Math.random()-.5)*260,cy=24+Math.random()*18,cz=(Math.random()-.5)*260;for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(3+Math.random()*3,8,6),new THREE.MeshBasicMaterial({color:0xe8eee1,transparent:true,opacity:.38}));puff.position.set((j-2)*3.5,Math.random()*2,Math.random()*2);cloud.add(puff)}cloud.position.set(cx,cy,cz);scene.add(cloud)}
 function ship(){
  const g=new THREE.Group();
  const wood=mat(0x5b301b,.7),darkWood=mat(0x28170f,.8),gold=mat(0xb89548,.35),iron=mat(0x171719,.35),sailMat=mat(0xe3d9b5,.85),rope=mat(0xb99a63,.9);
