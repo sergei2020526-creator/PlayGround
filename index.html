@@ -60,7 +60,7 @@ function ship(){
  const flag=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.15),mat(0x421b1b,.7));flag.position.set(0,11.9,-1.2);flag.rotation.y=Math.PI/2;flag.userData.flag=true;g.add(flag);
  const skull=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),mat(0xd8cfad));skull.position.set(0,11.9,-2.35);g.add(skull);
  g.position.set(0,1,20);g.userData.sails=[];g.traverse(o=>{if(o.userData.sail||o.userData.flag)o.userData.sails&&g.userData.sails.push(o)});scene.add(g);return g}
-const player=ship();const enemies=[];function addEnemy(x,z){const e=ship();e.position.set(x,1,z);e.scale.set(.9,.9,.9);e.userData.health=3;e.userData.ai=true;enemies.push(e)}addEnemy(-75,-65);addEnemy(82,55);addEnemy(-105,65);
+const player=ship();const enemies=[];function addEnemy(x,z){const e=ship();e.position.set(x,1,z);e.scale.set(.9,.9,.9);e.userData.health=5;e.userData.maxHealth=5;e.userData.ai=true;e.userData.sunk=false;e.userData.damagePoints=[];e.userData.smoke=[];enemies.push(e)}addEnemy(-75,-65);addEnemy(82,55);addEnemy(-105,65);
 const treasures=[];for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(2,1,1.5),mat(0x9e5a28));t.position.set(islands[i].position.x+(i-1)*5,2,islands[i].position.z+(i%2)*5);t.userData.taken=false;t.castShadow=true;scene.add(t);treasures.push(t)}
 // clouds/fog sundial
 let keys={},angle=0,speed=0,hull=100,loot=0,gold=120,started=false,fireCooldown=0;
@@ -106,11 +106,18 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
    b.userData.life-=dt;
    if(b.userData.life<0){scene.remove(b);balls.splice(i,1);continue}
    for(const e of enemies){
-    if(b.position.distanceTo(e.position)<3){
-     e.userData.health--;
-     scene.remove(b);balls.splice(i,1);
-     if(e.userData.health<=0){scene.remove(e);gold+=70;notify('Корабль противника потоплен — +70 дублонов')}
-     break;
+    if(!e.userData.sunk&&b.position.distanceTo(e.position)<3){
+      e.userData.health--;
+      const wound=new THREE.Mesh(new THREE.CircleGeometry(.32+Math.random()*.28,8),mat(0x090a09,.9));
+      wound.position.set((Math.random()-.5)*5.2,1.65+Math.random()*1.2,(Math.random()-.5)*7);wound.rotation.y=Math.PI/2;e.add(wound);e.userData.damagePoints.push(wound);
+      const puff=new THREE.Mesh(new THREE.SphereGeometry(.55,7,5),new THREE.MeshBasicMaterial({color:0x4b4b46,transparent:true,opacity:.7}));puff.position.copy(wound.position);puff.userData.life=2;scene.add(puff);e.userData.smoke.push(puff);
+      e.rotation.z=Math.min(.18,e.rotation.z+.025);
+      e.traverse(o=>{if(o.userData.sail&&e.userData.health<=3){o.scale.x=.78;o.scale.y=.88}});
+      notify('Попадание в корпус врага!');
+      scene.remove(b);balls.splice(i,1);
+      if(e.userData.health<=0){e.userData.sunk=true;e.rotation.z=.22;gold+=70;notify('Корабль противника потоплен — +70 дублонов')}
+      break;
+     }
     }
    }
   }
