@@ -67,19 +67,16 @@ let keys={},angle=0,speed=0,hull=100,loot=0,gold=120,started=false,fireCooldown=
 addEventListener('keydown',e=>{keys[e.key.toLower]=true;if(e.key===' '||e.key.toLowerCase()==='f')fire()});addEventListener('keyup',e=>keys[e.key.toLower]=false);
 document.getElementById('play').onclick=()=>{document.getElementById('start').style.display='none';started=true};
 let stickVec={x:0,y:0};const stick=document.getElementById('stick'),knob=stick.firstElementChild;
-let stickActive=false;
-function resetStick(){stickActive=false;stickVec={x:0,y:0};knob.style.transform='translate(0px,0px)'}
-function moveStick(clientX,clientY){const r=stick.getBoundingRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;const x=clientX-cx,y=clientY-cy;const max=r.width*.32,d=Math.hypot(x,y)||1,m=Math.min(d,max);const nx=x/d*m/max,ny=y/d*m/max;stickVec={x:Math.abs(nx)<.12?0:nx,y:Math.abs(ny)<.12?0:ny};knob.style.transform=`translate(${x/d*m}px,${y/d*m}px)`}
-stick.addEventListener('pointerdown',e=>{e.preventDefault();stickActive=true;try{stick.setPointerCapture(e.pointerId)}catch(_){ }moveStick(e.clientX,e.clientY)},{passive:false});
-stick.addEventListener('pointermove',e=>{if(stickActive){e.preventDefault();moveStick(e.clientX,e.clientY)}},{passive:false});
-stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
-stick.addEventListener('touchstart',e=>{e.preventDefault();stickActive=true;const t=e.changedTouches[0];moveStick(t.clientX,t.clientY)},{passive:false});
-stick.addEventListener('touchmove',e=>{e.preventDefault();const t=e.changedTouches[0];moveStick(t.clientX,t.clientY)},{passive:false});
-stick.addEventListener('touchend',resetStick,{passive:false});
-stick.addEventListener('touchcancel',resetStick,{passive:false});
+let stickPointer=null;
+function resetStick(){stickPointer=null;stickVec={x:0,y:0};knob.style.transform='translate(0px,0px)'}
+function moveStick(clientX,clientY){const r=stick.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;const dx=clientX-cx,dy=clientY-cy;const max=r.width*.32,d=Math.hypot(dx,dy)||1,m=Math.min(d,max);const x=dx/d*m,y=dy/d*m;const nx=x/max,ny=y/max;stickVec={x:Math.abs(nx)<.12?0:nx,y:Math.abs(ny)<.12?0:ny};knob.style.transform=`translate(${x}px,${y}px)`}
+stick.addEventListener('pointerdown',e=>{if(!started)return;e.preventDefault();stickPointer=e.pointerId;try{stick.setPointerCapture(e.pointerId)}catch(_){ }moveStick(e.clientX,e.clientY)},{passive:false});
+stick.addEventListener('pointermove',e=>{if(e.pointerId!==stickPointer)return;e.preventDefault();moveStick(e.clientX,e.clientY)},{passive:false});
+stick.addEventListener('pointerup',e=>{if(e.pointerId===stickPointer)resetStick()},{passive:false});
+stick.addEventListener('pointercancel',e=>{if(e.pointerId===stickPointer)resetStick()},{passive:false});
+stick.addEventListener('lostpointercapture',()=>resetStick());
 const action=document.getElementById('action');
 action.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fire()},{passive:false});
-action.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();fire()},{passive:false});
 const balls=[];const smoke=[];
 function fire(){if(!started||fireCooldown>0)return;fireCooldown=.85;
  for(let side of [-1,1]){
